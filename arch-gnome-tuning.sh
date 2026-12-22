@@ -31,8 +31,9 @@
 #     6. Build and install yay (via yay-bin).
 #   Phase 4 - User environment:
 #     7. Enable GNOME Shell extensions (Dash to Panel & AppIndicator).
-#     8. Install Oh My Zsh (unattended) and set Zsh as the default login shell.
-#     9. Install Google Antigravity CLI (agy).
+#     8. Restore embedded Dash to Panel settings via dconf.
+#     9. Install Oh My Zsh (unattended) and set Zsh as the default login shell.
+#    10. Install Google Antigravity CLI (agy).
 #
 # Usage:
 #   ./arch-gnome-tuning.sh            # Apply changes (pacman asks for confirmation)
@@ -129,6 +130,33 @@ GNOME_EXTENSION_UUIDS=(
     appindicatorsupport@rgcjonas.gmail.com
 )
 
+# Embedded Dash to Panel settings (dconf dump format).
+# Refresh with: dconf dump /org/gnome/shell/extensions/dash-to-panel/
+DASH_TO_PANEL_DCONF_PATH="/org/gnome/shell/extensions/dash-to-panel/"
+read -r -d '' DASH_TO_PANEL_DCONF <<'EOF' || true
+[/]
+animate-appicon-hover-animation-extent={'RIPPLE': 4, 'PLANK': 4, 'SIMPLE': 1}
+dot-position='BOTTOM'
+extension-version=74
+group-apps=false
+group-apps-label-font-size=14
+group-apps-use-launchers=true
+hide-overview-on-startup=false
+hotkeys-overlay-combo='TEMPORARILY'
+isolate-monitors=false
+multi-monitors=false
+panel-anchors='{"GSM-0x0009742b":"MIDDLE","AUO-0x00000000":"MIDDLE"}'
+panel-element-positions='{}'
+panel-element-positions-monitors-sync=false
+panel-lengths='{}'
+panel-positions='{}'
+panel-sizes='{"AUO-0x00000000":32}'
+prefs-opened=false
+show-running-apps=true
+showdesktop-button-width=21
+window-preview-title-position='TOP'
+EOF
+
 # System dependency / web-launcher / CLI desktop entries to hide from the app menu
 # without uninstalling their underlying packages.
 HIDE_DESKTOP_FILES=(
@@ -150,7 +178,7 @@ AGY_INSTALL_URL="https://antigravity.google/cli/install.sh"
 # ------------------------------------------------------------------------------
 
 protect_dependency_packages() {
-    echo "==> [1/9] Protecting packages that must not be removed as orphan dependencies..."
+    echo "==> [1/10] Protecting packages that must not be removed as orphan dependencies..."
     TO_PROTECT=()
     for pkg in "${PROTECTED_PKGS[@]}"; do
         if pacman -Qdq "$pkg" &>/dev/null; then
@@ -171,7 +199,7 @@ protect_dependency_packages() {
 
 remove_bloat_packages() {
     echo
-    echo "==> [2/9] Checking installed packages to remove..."
+    echo "==> [2/10] Checking installed packages to remove..."
     local installed_to_remove=()
     for pkg in "${REMOVE_PKGS[@]}"; do
         if pacman -Qq "$pkg" &>/dev/null; then
@@ -217,7 +245,7 @@ remove_bloat_packages() {
 
 configure_cups_on_demand() {
     echo
-    echo "==> [3/9] Configuring CUPS for on-demand local printing (web interface disabled)..."
+    echo "==> [3/10] Configuring CUPS for on-demand local printing (web interface disabled)..."
     if ! pacman -Qq cups &>/dev/null; then
         echo "  - Package 'cups' is not installed; skipping CUPS configuration."
         return
@@ -249,7 +277,7 @@ configure_cups_on_demand() {
 
 install_official_packages() {
     echo
-    echo "==> [4/9] Installing official repository packages (AUR tools, Zsh, GNOME extensions)..."
+    echo "==> [4/10] Installing official repository packages (AUR tools, Zsh, GNOME extensions)..."
     local missing_pkgs=()
     for pkg in "${INSTALL_REPO_PKGS[@]}"; do
         if ! pacman -Qq "$pkg" &>/dev/null; then
@@ -272,7 +300,7 @@ install_official_packages() {
 
 hide_unwanted_menu_icons() {
     echo
-    echo "==> [5/9] Hiding unwanted menu entries (v4l-utils, hwloc, CUPS web shortcut, and vim)..."
+    echo "==> [5/10] Hiding unwanted menu entries (v4l-utils, hwloc, CUPS web shortcut, and vim)..."
     local local_apps_dir="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
 
     if [[ "$DRY_RUN" == true ]]; then
@@ -309,7 +337,7 @@ hide_unwanted_menu_icons() {
 
 install_yay() {
     echo
-    echo "==> [6/9] Installing AUR helper (${YAY_PKG})..."
+    echo "==> [6/10] Installing AUR helper (${YAY_PKG})..."
     if command -v yay &>/dev/null; then
         echo "  - yay is already installed ($(yay --version | head -n 1))."
         return
@@ -404,7 +432,7 @@ enable_gnome_extension_via_gsettings() {
 
 enable_gnome_extensions() {
     echo
-    echo "==> [7/9] Enabling GNOME Shell extensions (Dash to Panel & AppIndicator)..."
+    echo "==> [7/10] Enabling GNOME Shell extensions (Dash to Panel & AppIndicator)..."
     if ! command -v gsettings &>/dev/null; then
         echo "  - gsettings not found; skipping automatic extension activation."
         return
@@ -448,9 +476,30 @@ enable_gnome_extensions() {
     done
 }
 
+restore_dash_to_panel_settings() {
+    echo
+    echo "==> [8/10] Restoring Dash to Panel settings..."
+    if ! command -v dconf &>/dev/null; then
+        echo "  - dconf not found; skipping Dash to Panel configuration restore."
+        return
+    fi
+
+    if [[ "$DRY_RUN" == true ]]; then
+        echo "[DRY-RUN] Would restore embedded Dash to Panel settings to $DASH_TO_PANEL_DCONF_PATH via 'dconf load'"
+        return
+    fi
+
+    if printf '%s\n' "$DASH_TO_PANEL_DCONF" | dconf load "$DASH_TO_PANEL_DCONF_PATH" 2>/dev/null; then
+        echo "  - Restored Dash to Panel settings to $DASH_TO_PANEL_DCONF_PATH"
+    else
+        echo "  - Warning: could not write to dconf (no active desktop D-Bus session)."
+        echo "    Re-run this script from a GNOME session to apply Dash to Panel settings."
+    fi
+}
+
 install_oh_my_zsh_and_set_shell() {
     echo
-    echo "==> [8/9] Installing Oh My Zsh and configuring Zsh as the default shell..."
+    echo "==> [9/10] Installing Oh My Zsh and configuring Zsh as the default shell..."
     local omz_dir="${ZSH:-$HOME/.oh-my-zsh}"
     if [[ -d "$omz_dir" ]]; then
         echo "  - Oh My Zsh is already installed ($omz_dir)."
@@ -482,7 +531,7 @@ install_oh_my_zsh_and_set_shell() {
 
 install_agy_cli() {
     echo
-    echo "==> [9/9] Installing Google Antigravity CLI (agy)..."
+    echo "==> [10/10] Installing Google Antigravity CLI (agy)..."
     local agy_bin=""
     if command -v agy &>/dev/null; then
         agy_bin="$(command -v agy)"
@@ -527,6 +576,7 @@ main() {
 
     # Phase 4: User environment
     enable_gnome_extensions
+    restore_dash_to_panel_settings
     install_oh_my_zsh_and_set_shell
     install_agy_cli
 

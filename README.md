@@ -36,8 +36,9 @@ Tunes a fresh Arch Linux + GNOME installation with a minimalist baseline, AUR su
 5. Hides unwanted `.desktop` icons (`qv4l2`, `qvidcap`, `lstopo`, `cups`, `vim`) from the application menu with `NoDisplay=true`.
 6. Builds and installs `yay-bin` from the AUR.
 7. Enables **Dash to Panel** and **AppIndicator / KStatusNotifierItem Support** in GNOME Shell.
-8. Installs **Oh My Zsh** (unattended) and sets **Zsh** as the default login shell.
-9. Installs **Google Antigravity CLI** (`agy`) via the official installer (`https://antigravity.google/cli/install.sh`).
+8. Restores embedded **Dash to Panel** settings to `/org/gnome/shell/extensions/dash-to-panel/` via `dconf load`.
+9. Installs **Oh My Zsh** (unattended) and sets **Zsh** as the default login shell.
+10. Installs **Google Antigravity CLI** (`agy`) via the official installer (`https://antigravity.google/cli/install.sh`).
 
 **Usage:**
 ```bash
