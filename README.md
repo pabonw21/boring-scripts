@@ -24,19 +24,23 @@ sudo ./clean-snap.sh
 
 ---
 
-### `arch-gnome-minimal.sh`
+### `arch-gnome-tuning.sh`
 
-Applies a minimalist baseline to a fresh Arch Linux + GNOME installation.
+Tunes a fresh Arch Linux + GNOME installation with a minimalist baseline, AUR support (`yay`), GNOME Shell extensions, Zsh + Oh My Zsh, and Google Antigravity CLI (`agy`).
 
-**What it does:**
-- Marks protected packages (such as `flatpak`) as explicitly installed before cleanup.
-- Removes extra preinstalled GNOME and utility packages while keeping core apps (`gnome-text-editor`, `loupe`, `papers`, `showtime`, `decibels`, `gnome-console`, `nautilus`, `gnome-control-center`).
-- Hides unwanted system dependency / web-launcher `.desktop` icons from the application menu.
-- Configures CUPS for on-demand socket activation (`cups.socket`) with the web interface disabled.
-- Installs AUR prerequisites (`base-devel`, `git`) and builds `paru-bin`.
+**What it does (in execution order):**
+1. Marks protected packages (such as `flatpak`) as explicitly installed before cleanup.
+2. Removes extra preinstalled GNOME and utility packages while keeping core apps (`gnome-text-editor`, `loupe`, `papers`, `showtime`, `decibels`, `gnome-console`, `nautilus`, `gnome-control-center`, `vim`).
+3. Configures CUPS for on-demand socket activation (`cups.socket`) with the web interface disabled.
+4. Installs all required official Arch packages in a single `pacman -Syu --needed` pass (`base-devel`, `git`, `curl`, `zsh`, `gnome-shell-extension-dash-to-panel`, `gnome-shell-extension-appindicator`).
+5. Hides unwanted `.desktop` icons (`qv4l2`, `qvidcap`, `lstopo`, `cups`, `vim`) from the application menu with `NoDisplay=true`.
+6. Builds and installs `yay-bin` from the AUR.
+7. Enables **Dash to Panel** and **AppIndicator / KStatusNotifierItem Support** in GNOME Shell.
+8. Installs **Oh My Zsh** (unattended) and sets **Zsh** as the default login shell.
+9. Installs **Google Antigravity CLI** (`agy`) via the official installer (`https://antigravity.google/cli/install.sh`).
 
 **Usage:**
 ```bash
-./arch-gnome-minimal.sh            # Apply changes
-./arch-gnome-minimal.sh --dry-run  # Preview actions without modifying the system
+./arch-gnome-tuning.sh            # Apply changes
+./arch-gnome-tuning.sh --dry-run  # Preview actions without modifying the system
 ```
